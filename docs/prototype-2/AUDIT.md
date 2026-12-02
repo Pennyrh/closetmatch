@@ -25,10 +25,10 @@ stack using the same `db/` scripts.
 | 17 | 3+ GET endpoints, 1+ write endpoint | PASS | 11 GET, 8 write (POST/PUT/PATCH/DELETE) |
 | 18 | Validation, status codes, error handling, authorization | PASS | cURL tests: 400, 404, 409, 413, 502/503; all queries scoped to the configured owner |
 | 19 | Frontend calls only Express | PASS | Browser test: 98 `/api` requests, 0 Supabase requests, 28/28 checks |
-| 20 | Live Supabase data in the frontend | USER-REPORTED (hosted), PASS (local) | Owner confirmed frontend, backend and hosted database work together |
+| 20 | Live Supabase data through the API | PASS | Hosted smoke test reads seed data and writes a usage record (`smoke-test-hosted.png`); browser test confirmed the frontend loads data only via `/api` |
 | 21 | `api/openapi.yaml` (OpenAPI 3.0), every route documented | PASS | Validated with `openapi-spec-validator`; 12 paths, 19 operations |
 | 22 | `api/README.md` | PASS | Setup, env vars, endpoints, authorization, troubleshooting, smoke test |
-| 23 | `tests/smoke.sh` (cURL, `BASE_URL` from env, non-zero exit, no secrets) | PASS (local) | 10/10 checks; exit 1 when the API is unreachable. Hosted run: output not yet attached |
+| 23 | `tests/smoke.sh` (cURL, `BASE_URL` from env, non-zero exit, no secrets) | PASS | 10/10 on the owner's Mac against hosted Supabase (`smoke-test-hosted.png`); exit 1 when the API is unreachable |
 | 24 | Committed and pushed without secrets, no force-push | PASS | `.env` files ignored; normal pushes to `main` |
 
 ## Limits
