@@ -83,3 +83,13 @@ create table "WardrobeUsage" (
   created_at  timestamptz not null default now()
 );
 create index wardrobeusage_clothing_date_idx on "WardrobeUsage" (clothing_id, worn_date desc);
+
+-- Privileges for the Express API.
+-- The API connects with the service_role key. Newer Supabase projects do not always grant
+-- table privileges to service_role automatically, so grant exactly what the API needs.
+-- (anon and authenticated get nothing; see 03_policies.sql.)
+grant usage on schema public to service_role;
+grant select, insert, update, delete
+  on "User", "ClothingItem", "Outfit", "OutfitItem", "OutfitPlan", "WardrobeUsage"
+  to service_role;
+grant usage, select on all sequences in schema public to service_role;

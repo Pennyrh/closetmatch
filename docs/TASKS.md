@@ -9,7 +9,7 @@ browser test or the cURL smoke test.
 | Task | Acceptance criteria | Status |
 |------|---------------------|--------|
 | T-00a Repo scaffold | React client, Express API, docs, `.gitignore` excludes `.env` and `node_modules` | Done |
-| T-00b Database | `db/01_schema.sql` creates the 6 approved tables; `02_seed.sql` inserts 3-5 rows per table; both rerun without edits; `03_policies.sql` blocks the anon key | Done (local Supabase); remote run by project owner |
+| T-00b Database | `db/01_schema.sql` creates the 6 approved tables; `02_seed.sql` inserts 3-5 rows per table; both rerun without edits; `03_policies.sql` blocks the anon key | Done (local and hosted Supabase) |
 | T-00c Site map | 23 pages, titles match the site map, bottom nav + breadcrumbs reach every page | Done |
 
 ## Phase 1 - Manage Clothing
@@ -55,4 +55,4 @@ browser test or the cURL smoke test.
 | T-16 OpenAPI | `api/openapi.yaml` documents every route; validates as OpenAPI 3.0 | Done |
 | T-17 API README + smoke test | `api/README.md`; `tests/smoke.sh` runs 5 GET + 1 POST + 3 error checks, exits non-zero on failure | Done |
 | T-18 Screenshots | `docs/prototype-2/ClosetMatch_Prototype_2.pdf`, one page per site-map page | Done |
-| T-19 Remote Supabase | Project created, instructor invited as Administrator, scripts run, counts 3/5/3/5/3/5 | Owner to confirm |
+| T-19 Remote Supabase | Project created, instructor invited as Administrator, scripts run, counts 3/5/3/5/3/5 | Done (counts verified; instructor invite pending acceptance) |

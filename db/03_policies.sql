@@ -16,3 +16,10 @@ alter table "WardrobeUsage" enable row level security;
 
 revoke all on "User", "ClothingItem", "Outfit", "OutfitItem", "OutfitPlan", "WardrobeUsage"
   from anon, authenticated;
+
+-- Re-assert the API's access (also granted in 01_schema.sql) so this script can be run on its own.
+grant usage on schema public to service_role;
+grant select, insert, update, delete
+  on "User", "ClothingItem", "Outfit", "OutfitItem", "OutfitPlan", "WardrobeUsage"
+  to service_role;
+grant usage, select on all sequences in schema public to service_role;

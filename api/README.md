@@ -20,9 +20,11 @@ npm install
 
 In your Supabase project, open **SQL Editor → New query** and run these files in order:
 
-1. `db/01_schema.sql` (tables, keys, constraints; safe to rerun, it drops and recreates the tables)
+1. `db/01_schema.sql` (tables, keys, constraints, and the `service_role` grants the API needs; safe to rerun, it drops and recreates the tables)
 2. `db/02_seed.sql` (sample data: 3 users, 5 clothing items, 3 outfits, 5 outfit items, 3 plans, 5 usage records)
 3. `db/03_policies.sql` (turns on Row Level Security and blocks the public anon key; only the API's service-role key can read or write)
+
+Newer Supabase projects do not automatically give `service_role` access to tables created in the SQL Editor, which causes `permission denied` errors in the API. `01_schema.sql` grants `SELECT, INSERT, UPDATE, DELETE` on the six tables plus schema and sequence usage, so no manual fix is needed.
 
 Check the counts:
 
@@ -52,6 +54,15 @@ Edit `api/.env`. The values are under **Project Settings → Data API** (URL) an
 | `CLOSETMATCH_USER_ID` | no | Wardrobe owner the API acts for, default seed user Maya Johnson (`11111111-1111-4111-8111-111111111111`) |
 
 `api/.env` and `client/.env` are listed in `.gitignore`. Check with `git check-ignore api/.env client/.env`; it should print both paths.
+
+### Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `EADDRINUSE: port 3000` | Another process uses port 3000: `lsof -i :3000`, stop it, or set `PORT` in `api/.env` and use the same port in `BASE_URL` |
+| `Database is not configured` (503) | `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` missing in `api/.env` |
+| `Database request failed` (502) | Wrong URL or key (use the service_role key, not anon), or scripts not run; the API terminal shows the Supabase error |
+| Errors right after rerunning `01_schema.sql` | Wait a few seconds for Supabase to reload its schema cache, then retry |
 
 ## 4. Start
 
