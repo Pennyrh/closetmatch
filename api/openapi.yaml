@@ -1,0 +1,539 @@
+openapi: 3.0.3
+info:
+  title: ClosetMatch API
+  version: 1.0.0
+  description: |
+    Express API for the ClosetMatch digital wardrobe (Prototype 2). The React client calls
+    only this API; the API reads and writes Supabase with the server-side service-role key.
+
+    Specification 2 has no login or user roles, so every request acts on behalf of one
+    configured wardrobe owner (`CLOSETMATCH_USER_ID`, default: seed user Maya Johnson).
+    The caller cannot choose the user; all reads and writes are scoped to that owner, and
+    ids that belong to anyone else return 404.
+
+    Errors use the `Error` schema. Validation errors (400) include a `details` object keyed
+    by field name.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+tags:
+  - name: System
+  - name: Clothing
+  - name: Outfits
+  - name: Plans
+  - name: Usage
+paths:
+  /api/health:
+    get:
+      tags: [System]
+      summary: Health check (no database access)
+      responses:
+        '200':
+          description: API is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: closetmatch-api }
+  /api/me:
+    get:
+      tags: [System]
+      summary: Current wardrobe owner
+      responses:
+        '200':
+          description: The configured user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+  /api/clothing:
+    get:
+      tags: [Clothing]
+      summary: List clothing (View Clothing, Organize/Filter by Category)
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/Category' }
+      responses:
+        '200':
+          description: Clothing items owned by the user
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ClothingItem' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '502': { $ref: '#/components/responses/DatabaseError' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+    post:
+      tags: [Clothing]
+      summary: Add clothing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClothingInput' }
+            example:
+              name: Grey Hoodie
+              color: Grey
+              category: Jackets
+              size: L
+              image_url: https://example.com/hoodie.jpg
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema: { type: string, example: /api/clothing/0f8c2a8e-3b1d-4c0e-9a51-0d2f6b1c7e11 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClothingItem' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '502': { $ref: '#/components/responses/DatabaseError' }
+  /api/clothing/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ClothingId'
+    get:
+      tags: [Clothing]
+      summary: Clothing details with usage summary and outfits that use it
+      responses:
+        '200':
+          description: Clothing item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClothingDetails' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Clothing]
+      summary: Edit clothing (send only the fields to change)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClothingUpdate' }
+            example: { name: Grey Zip Hoodie, size: XL }
+      responses:
+        '200':
+          description: Updated item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClothingItem' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Clothing]
+      summary: Delete clothing without deleting saved outfits
+      description: |
+        Saved outfits are never deleted. When `replacement_id` is given, the item is
+        replaced by that item in every outfit that used it (unless the outfit already
+        contains the replacement). Otherwise the item is only removed from those outfits.
+        The item's usage records are deleted with it.
+      parameters:
+        - name: replacement_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: string, format: uuid }
+                  outfits_affected: { type: integer, example: 2 }
+                  outfits_replaced: { type: integer, example: 2 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/clothing/{id}/matches:
+    parameters:
+      - $ref: '#/components/parameters/ClothingId'
+    get:
+      tags: [Clothing]
+      summary: Find matching clothing
+      description: |
+        Prototype rule (Specification 2 does not define one): a candidate matches when it
+        is a different category and either color is neutral or both colors are the same.
+      responses:
+        '200':
+          description: The item and its matches
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  item: { $ref: '#/components/schemas/ClothingItem' }
+                  matches:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/ClothingItem'
+                        - type: object
+                          properties:
+                            reason: { type: string, example: Blue is a neutral color }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/outfits:
+    get:
+      tags: [Outfits]
+      summary: View saved outfits
+      responses:
+        '200':
+          description: Outfits with their clothing items
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Outfit' }
+    post:
+      tags: [Outfits]
+      summary: Create and save an outfit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, clothing_ids]
+              properties:
+                name: { type: string, maxLength: 60 }
+                clothing_ids:
+                  type: array
+                  minItems: 2
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
+            example:
+              name: Date Night
+              clothing_ids: [c0000000-0000-4000-8000-000000000002, c0000000-0000-4000-8000-000000000005]
+      responses:
+        '201':
+          description: Created outfit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Outfit' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /api/outfits/{id}:
+    parameters:
+      - $ref: '#/components/parameters/OutfitId'
+    get:
+      tags: [Outfits]
+      summary: Get one outfit
+      responses:
+        '200':
+          description: Outfit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Outfit' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/outfits/{id}/items/{clothingId}:
+    parameters:
+      - $ref: '#/components/parameters/OutfitId'
+      - name: clothingId
+        in: path
+        required: true
+        description: Clothing item currently in the outfit
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Outfits]
+      summary: Swap/replace one clothing item in an outfit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_clothing_id]
+              properties:
+                new_clothing_id: { type: string, format: uuid }
+            example: { new_clothing_id: c0000000-0000-4000-8000-000000000004 }
+      responses:
+        '200':
+          description: Updated outfit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Outfit' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Outfits]
+      summary: Remove a clothing item from an outfit (the outfit is kept)
+      responses:
+        '200':
+          description: Updated outfit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Outfit' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/plans:
+    get:
+      tags: [Plans]
+      summary: View planned outfits (soonest first, undated last)
+      responses:
+        '200':
+          description: Plans with their outfits
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OutfitPlanWithOutfit' }
+    post:
+      tags: [Plans]
+      summary: Plan an outfit for a date, an occasion, or both
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outfit_id]
+              properties:
+                outfit_id: { type: string, format: uuid }
+                planned_date: { type: string, format: date, nullable: true, description: Today or later }
+                occasion: { type: string, maxLength: 60, nullable: true }
+            example: { outfit_id: a0000000-0000-4000-8000-000000000001, planned_date: '2026-12-15', occasion: Work }
+      responses:
+        '201':
+          description: Created plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutfitPlan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/usage:
+    get:
+      tags: [Usage]
+      summary: View usage history (newest first)
+      responses:
+        '200':
+          description: Usage records with their clothing item
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/WardrobeUsage'
+                    - type: object
+                      properties:
+                        clothing: { $ref: '#/components/schemas/ClothingItem' }
+    post:
+      tags: [Usage]
+      summary: Record clothing usage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clothing_id, worn_date]
+              properties:
+                clothing_id: { type: string, format: uuid }
+                worn_date: { type: string, format: date, description: Today or earlier }
+                notes: { type: string, maxLength: 200, nullable: true }
+            example: { clothing_id: c0000000-0000-4000-8000-000000000004, worn_date: '2026-12-01', notes: Evening walk }
+      responses:
+        '201':
+          description: Created usage record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WardrobeUsage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/usage/summary:
+    get:
+      tags: [Usage]
+      summary: Track when clothing is worn (times worn and last worn per item)
+      responses:
+        '200':
+          description: One entry per clothing item
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ClothingUsageSummary' }
+  /api/usage/rarely-worn:
+    get:
+      tags: [Usage]
+      summary: View rarely worn items (never worn, or not worn in more than `days` days)
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+      responses:
+        '200':
+          description: Rarely worn items, never-worn first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ClothingUsageSummary' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+components:
+  parameters:
+    ClothingId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: c0000000-0000-4000-8000-000000000001
+    OutfitId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: a0000000-0000-4000-8000-000000000001
+  responses:
+    ValidationError:
+      description: Invalid request (bad id, query, or body)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Validation failed, details: { name: name is required } }
+    NotFound:
+      description: Resource not found or not owned by the user
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Clothing item not found }
+    Conflict:
+      description: Conflicts with existing data
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: That item is already in this outfit }
+    Unauthorized:
+      description: The configured wardrobe owner does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooLarge:
+      description: Request body larger than 2 MB
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    DatabaseError:
+      description: Supabase request failed (details are logged on the server only)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Database request failed }
+    NotConfigured:
+      description: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set in api/.env
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        details:
+          type: object
+          additionalProperties: { type: string }
+    Category:
+      type: string
+      enum: [Shirts, Pants, Shoes, Jackets, Accessories]
+    User:
+      type: object
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string, example: Maya Johnson }
+        email: { type: string, format: email, example: maya.johnson@example.com }
+    ClothingInput:
+      type: object
+      required: [name, image_url, color, category, size]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 80 }
+        image_url: { type: string, description: 'http(s) URL, site path (/images/...), or data:image URL (max ~1.5 MB)' }
+        color: { type: string, maxLength: 30 }
+        category: { $ref: '#/components/schemas/Category' }
+        size: { type: string, maxLength: 20 }
+    ClothingUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 80 }
+        image_url: { type: string }
+        color: { type: string, maxLength: 30 }
+        category: { $ref: '#/components/schemas/Category' }
+        size: { type: string, maxLength: 20 }
+    ClothingItem:
+      type: object
+      properties:
+        clothing_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        name: { type: string, example: White Oxford Shirt }
+        image_url: { type: string, example: /images/white-oxford-shirt.svg }
+        color: { type: string, example: White }
+        category: { $ref: '#/components/schemas/Category' }
+        size: { type: string, example: M }
+        created_at: { type: string, format: date-time }
+    ClothingUsageSummary:
+      allOf:
+        - $ref: '#/components/schemas/ClothingItem'
+        - type: object
+          properties:
+            times_worn: { type: integer, example: 3 }
+            last_worn: { type: string, format: date, nullable: true }
+            days_since_worn: { type: integer, nullable: true }
+    ClothingDetails:
+      allOf:
+        - $ref: '#/components/schemas/ClothingUsageSummary'
+        - type: object
+          properties:
+            outfits:
+              type: array
+              items:
+                type: object
+                properties:
+                  outfit_id: { type: string, format: uuid }
+                  name: { type: string, example: Casual Friday }
+    Outfit:
+      type: object
+      properties:
+        outfit_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        name: { type: string, example: Casual Friday }
+        created_at: { type: string, format: date-time }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ClothingItem' }
+    OutfitPlan:
+      type: object
+      properties:
+        plan_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        outfit_id: { type: string, format: uuid }
+        planned_date: { type: string, format: date, nullable: true }
+        occasion: { type: string, nullable: true, example: Work }
+        created_at: { type: string, format: date-time }
+    OutfitPlanWithOutfit:
+      allOf:
+        - $ref: '#/components/schemas/OutfitPlan'
+        - type: object
+          properties:
+            outfit: { $ref: '#/components/schemas/Outfit' }
+    WardrobeUsage:
+      type: object
+      properties:
+        usage_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        clothing_id: { type: string, format: uuid }
+        worn_date: { type: string, format: date }
+        notes: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }

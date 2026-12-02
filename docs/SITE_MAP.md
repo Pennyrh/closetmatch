@@ -1,59 +1,35 @@
-# ClosetMatch - Site Map
+# ClosetMatch - Site Map (Specification 2, final)
 
-Hierarchical outline for drawing by hand. Story IDs are in brackets. Each top-level item is also in the bottom navigation bar.
+Source: the Analyst's final hierarchical site map in Specification 2 (23 pages). Every box is
+one page in the React client; the page heading matches the box label exactly. Routes are
+defined in `client/src/siteMap.js`.
 
 ```
-ClosetMatch
-├── 1. Home (Dashboard)
-│   ├── Quick action: Add Clothing
-│   ├── Quick action: Create Outfit
-│   └── Today's planned outfit
-│
-├── 2. My Closet [US-04]
-│   ├── Category filter: Shirts | Pants | Shoes | Jackets | Accessories
-│   ├── 2.1 Add Clothing [US-01]  (picture, name, color, category)
-│   └── 2.2 Clothing Item Details
-│       ├── Times worn / last worn [US-23]
-│       ├── Mark as Worn [US-23]
-│       ├── 2.2.1 Edit Clothing [US-07]
-│       ├── 2.2.2 Find Matches [US-17]
-│       └── Start Outfit with this item -> 3.1
-│
-├── 3. Outfits
-│   ├── 3.1 Outfit Builder [US-09]
-│   │   ├── Select items from closet
-│   │   ├── View items together
-│   │   ├── Swap an item [US-11]
-│   │   └── Name & Save [US-13]
-│   ├── 3.2 Saved Outfits [US-13]
-│   └── 3.3 Outfit Details
-│       ├── Reuse / Swap items [US-11]
-│       ├── Plan this outfit -> 4
-│       └── Mark outfit as worn [US-23]
-│
-├── 4. Outfit Planner [US-20]
-│   ├── Upcoming plans (by date)
-│   └── Plan an outfit (date + occasion: work / school / event / vacation / other)
-│
-└── 5. Wardrobe Usage
-    ├── Usage summary (times worn per item) [US-23]
-    └── Rarely Worn Clothing [US-26]
+ClosetMatch Home                                   /
+├── My Closet                                      /closet
+│   ├── View Clothing                              /closet/items
+│   ├── Add Clothing                               /closet/add
+│   ├── Clothing Details                           /closet/items/:id
+│   ├── Edit Clothing                              /closet/items/:id/edit
+│   ├── Find Matches                               /closet/matches
+│   └── Organize/Filter by Category                /closet/categories
+├── My Outfits                                     /outfits
+│   ├── Create Outfit                              /outfits/create
+│   ├── Swap/Replace Clothing                      /outfits/swap
+│   ├── Save Outfit                                /outfits/save
+│   ├── View Saved Outfits                         /outfits/saved
+│   └── Remove Clothing from Outfit                /outfits/remove
+├── Outfit Planner                                 /planner
+│   ├── View Planned Outfits                       /planner/plans
+│   ├── Plan an Outfit                             /planner/new
+│   └── Choose Date/Occasion                       /planner/new/date
+└── Wardrobe Usage                                 /usage
+    ├── Record Clothing Usage                      /usage/record
+    ├── View Usage History                         /usage/history
+    ├── View Rarely Worn Items                     /usage/rarely-worn
+    └── Track When Clothing Is Worn                /usage/tracking
 ```
 
-## Client routes
-
-| Page | Route |
-|------|-------|
-| Home | `/` |
-| My Closet | `/closet` |
-| Add Clothing | `/closet/add` |
-| Clothing Item Details | `/closet/:id` |
-| Edit Clothing | `/closet/:id/edit` |
-| Find Matches | `/closet/:id/matches` |
-| Saved Outfits | `/outfits` |
-| Outfit Builder | `/outfits/new` |
-| Outfit Details | `/outfits/:id` |
-| Outfit Planner | `/planner` |
-| Wardrobe Usage | `/usage` |
-
-Not on the site map (excluded): Share Outfits, Shop/Buy, Login *(pending Q2 in CONFLICTS.md)*.
+Navigation: a bottom bar (Home, Closet, Outfits, Planner, Usage) is on every page, each
+section page links to its child pages, and every child page shows a breadcrumb back to its
+parent. Screenshots of all 23 pages: `docs/prototype-2/ClosetMatch_Prototype_2.pdf`.

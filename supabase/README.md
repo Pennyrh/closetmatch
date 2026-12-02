@@ -1,19 +1,10 @@
 # Supabase
 
-ClosetMatch uses Supabase for the Postgres database, image storage (clothing pictures), and (pending confirmation, see `docs/CONFLICTS.md`) user authentication.
+ClosetMatch uses Supabase (Postgres) as its database. The SQL scripts are in [`../db`](../db):
 
-## Setup
+1. `01_schema.sql` - the six approved tables from Specification 2
+2. `02_seed.sql` - sample data (3-5 rows per table)
+3. `03_policies.sql` - Row Level Security; blocks the public anon key so only the API's service-role key can access data
 
-1. Create a project at https://supabase.com.
-2. Copy the project URL and keys into `api/.env` and `client/.env` (see the `.env.example` files).
-3. Install the Supabase CLI (https://supabase.com/docs/guides/cli), then from the repo root:
-   ```bash
-   supabase init        # creates supabase/config.toml (only needed once)
-   supabase link --project-ref <your-project-ref>
-   supabase db push     # applies supabase/migrations
-   ```
-4. Create a Storage bucket named `clothing-images` for clothing pictures.
-
-## Migrations
-
-`migrations/0001_initial_schema.sql` is a **draft** data model derived from the 10 approved user stories. Review it against the open questions in `docs/CONFLICTS.md` before applying it to a shared project.
+Run them in order in the Supabase **SQL Editor**. Full setup, environment variables and
+verification steps are in [`../api/README.md`](../api/README.md).

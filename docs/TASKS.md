@@ -1,91 +1,58 @@
 # ClosetMatch - Development Task List
 
-Tasks are grouped by phase. Each user-story task lists acceptance criteria (Given / When / Then). Items marked *(Q#)* depend on an open question in [`CONFLICTS.md`](CONFLICTS.md).
-
-Status: `[x]` done in scaffolding, `[ ]` not started.
+Stories follow Specification 2. Status reflects Prototype 2 (mock-data screens, then the live
+Express + Supabase API). "Done" means the acceptance criteria were checked by the automated
+browser test or the cURL smoke test.
 
 ## Phase 0 - Foundation
 
-| ID | Task | Status |
-|----|------|--------|
-| T-00.1 | Create repo structure: `client/`, `api/`, `supabase/`, `docs/` | [x] |
-| T-00.2 | Scaffold React (Vite) client with placeholder routes from the site map | [x] |
-| T-00.3 | Scaffold Express API with `/api/health` and placeholder routes returning 501 | [x] |
-| T-00.4 | Draft Supabase schema migration and setup notes | [x] |
-| T-00.5 | Write PRD, task list, workspace rules, README, `.gitignore` | [x] |
-| T-00.6 | Resolve open questions C1-C5 and Q1-Q9 with team / client | [ ] |
-| T-00.7 | Create Supabase project, fill `.env` files, apply migration, create `clothing-images` bucket | [ ] |
-| T-00.8 | Add authentication (sign up / log in) if confirmed *(Q2)* | [ ] |
-
-**T-00.7 acceptance criteria**
-- Given the `.env` files are filled in, when `npm run dev:api` runs, then `GET /api/health` returns `{"status":"ok"}`.
-- Given the migration is applied, when the Supabase table editor is opened, then `clothing_items`, `outfits`, `outfit_items`, `outfit_plans`, and `wear_logs` exist with RLS enabled.
+| Task | Acceptance criteria | Status |
+|------|---------------------|--------|
+| T-00a Repo scaffold | React client, Express API, docs, `.gitignore` excludes `.env` and `node_modules` | Done |
+| T-00b Database | `db/01_schema.sql` creates the 6 approved tables; `02_seed.sql` inserts 3-5 rows per table; both rerun without edits; `03_policies.sql` blocks the anon key | Done (local Supabase); remote run by project owner |
+| T-00c Site map | 23 pages, titles match the site map, bottom nav + breadcrumbs reach every page | Done |
 
 ## Phase 1 - Manage Clothing
 
-### T-01 US-01 Add Clothing
-- Given I am on Add Clothing, when I upload a picture and enter a name, color, and category and tap Save, then the item is stored and appears in My Closet.
-- Given a required field is empty, when I tap Save, then the item is not saved and the missing field is highlighted. *(Q6: is the picture required?)*
-- Given I am on a phone, when I choose to add a picture, then I can take a photo with the camera or pick one from the gallery.
-- The form has no other required fields (brand is out of scope).
-
-### T-02 US-04 Organize Clothing
-- Given I have items saved, when I open My Closet, then I see all my items with picture, name, and category.
-- Given I pick a category (shirts, pants, shoes, jackets, accessories), when the filter is applied, then only items in that category are shown. *(Q5)*
-- Given a category has no items, when I select it, then an empty-state message is shown.
-
-### T-03 US-07 Edit Clothing
-- Given I open an item, when I tap Edit, then the form shows the current picture, name, color, and category.
-- Given I change one or more fields, when I tap Save, then the changes are stored and shown everywhere the item appears (closet, outfits).
-- Given I tap Cancel, then no changes are stored.
+| Task | Acceptance criteria | Status |
+|------|---------------------|--------|
+| T-01 Story 1 Add Clothing | Picture (camera/gallery or URL), name, color, category, size all required; errors shown per field; saved item opens Clothing Details | Done |
+| T-02 Story 2 Organize Clothing | Filter chips for each category and All; empty category shows a message | Done |
+| T-03 Story 3 Edit Clothing | Form prefilled; same validation as Add; changes visible on details page | Done |
+| T-04 Story 4 View Clothing Details | Shows picture, color, category, size, times worn, last worn, outfits using it | Done |
+| T-04b Delete clothing (Spec 2 rule) | Warning lists affected outfits; optional replacement; outfits are never deleted | Done |
 
 ## Phase 2 - Outfits
 
-### T-04 US-09 Create Outfit
-- Given I open the Outfit Builder, when I select items from my closet, then the selected items are shown together on one screen.
-- Given I start from one item (e.g. from its detail page), when I open the builder, then that item is already selected.
-- Given fewer than 2 items are selected, then I cannot continue to save. *(Q8: required categories?)*
-
-### T-05 US-11 Swap Clothing
-- Given an outfit in the builder, when I tap an item and choose a replacement from my closet, then only that item changes and the rest of the outfit stays.
-- Given a saved outfit, when I swap an item and save, then the saved outfit is updated. *(C4)*
-
-### T-06 US-13 Save Outfit
-- Given an outfit in the builder, when I enter a name and tap Save, then the outfit is stored.
-- Given the name is empty, when I tap Save, then I am asked to enter a name.
-- Given I have saved outfits, when I open Saved Outfits, then I see each outfit's name and item pictures.
-- Given I open a saved outfit, when I tap Reuse/Edit, then it opens in the builder.
-- Delete outfit behavior pending *(C3)*.
+| Task | Acceptance criteria | Status |
+|------|---------------------|--------|
+| T-05 Story 6 Create Outfit | Select 2+ items grouped by category; preview shows the outfit; fewer than 2 shows an error | Done |
+| T-06 Story 7 Save Outfit | Name required (max 60); saved outfit appears in View Saved Outfits | Done |
+| T-07 Story 8 Swap Clothing | Pick outfit, item to replace, replacement; item already in outfit is rejected (409) | Done |
+| T-08 Remove Clothing from Outfit | Removes one item; the outfit is kept | Done |
+| T-09 Story 9 Reuse Clothing | Same item can be in several outfits (seed: White Oxford Shirt in 2 outfits) | Done |
 
 ## Phase 3 - Matching and Planning
 
-### T-07 US-17 Find Matches
-- Given I select an item, when I tap Find Matches, then I see other items from my own closet that match it.
-- Matches use a simple, explainable rule (e.g. color and complementary category). *(Q1)* No AI-generated designs, no shopping suggestions.
-- Given no items match, then an empty-state message is shown.
-- Given I see a match, when I tap it, then I can start an outfit with both items.
-
-### T-08 US-20 Plan Outfit
-- Given a saved outfit, when I pick a future date and occasion (work, school, event, vacation, other) and tap Plan, then it appears in the Planner on that date. *(Q9)*
-- Given I open the Planner, then I see upcoming planned outfits in date order.
-- Given I plan multiple days (e.g. a vacation), then each day can have its own outfit.
+| Task | Acceptance criteria | Status |
+|------|---------------------|--------|
+| T-10 Story 5 Find Matches | Pick an item; list matching items with a reason; link to Create Outfit | Done (prototype rule, CONFLICTS Q1) |
+| T-11 Story 10 Plan Outfit | Choose saved outfit, then date and/or occasion; past dates rejected; plans sorted by date | Done |
 
 ## Phase 4 - Usage Tracking
 
-### T-09 US-23 Track Clothing Usage
-- Given an item or outfit, when I tap Mark as Worn, then a wear record is saved for today (or a date I choose). *(Q7)*
-- Given an item has wear records, when I open it, then I see how many times it was worn and when it was last worn.
+| Task | Acceptance criteria | Status |
+|------|---------------------|--------|
+| T-12 Story 11 Track Clothing Usage | Record item + date (not in future) + notes; history newest first; times worn / last worn table with "Worn today" | Done |
+| T-13 Story 12 View Rarely Worn | Never worn or not worn in 30+ days, never-worn first | Done |
 
-### T-10 US-26 View Rarely Worn Clothing
-- Given I open Wardrobe Usage, then I see items not worn within the agreed time period, plus items never worn. *(Q4)*
-- The list is sorted with the longest-unworn items first.
-- Given I tap an item in the list, then I can open it or start an outfit with it.
+## Phase 5 - API, Documentation, Delivery
 
-## Phase 5 - Quality and Delivery
-
-| ID | Task | Status |
-|----|------|--------|
-| T-11 | Verify mobile layout on a phone-sized screen for every page | [ ] |
-| T-12 | Verify each user can only see their own data (RLS) | [ ] |
-| T-13 | Walk through all 10 stories against acceptance criteria | [ ] |
-| T-14 | Confirm no excluded features were added (PRD section 8) | [ ] |
+| Task | Acceptance criteria | Status |
+|------|---------------------|--------|
+| T-14 Express API | Port 3000; 11 GET + 8 write routes; validation, 400/404/409/413/502/503 errors; service-role key server-side only | Done |
+| T-15 Frontend uses API | All screens call `/api/*`; no browser requests to Supabase | Done |
+| T-16 OpenAPI | `api/openapi.yaml` documents every route; validates as OpenAPI 3.0 | Done |
+| T-17 API README + smoke test | `api/README.md`; `tests/smoke.sh` runs 5 GET + 1 POST + 3 error checks, exits non-zero on failure | Done |
+| T-18 Screenshots | `docs/prototype-2/ClosetMatch_Prototype_2.pdf`, one page per site-map page | Done |
+| T-19 Remote Supabase | Project created, instructor invited as Administrator, scripts run, counts 3/5/3/5/3/5 | Owner to confirm |

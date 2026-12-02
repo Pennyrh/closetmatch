@@ -1,34 +1,46 @@
-import { Routes, Route } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
-import Home from './pages/Home.jsx';
-import Placeholder from './pages/Placeholder.jsx';
+import HomePage from './pages/HomePage.jsx';
+import * as Closet from './pages/ClosetPages.jsx';
+import * as Outfits from './pages/OutfitPages.jsx';
+import * as Planner from './pages/PlannerPages.jsx';
+import * as Usage from './pages/UsagePages.jsx';
+import { pageById } from './siteMap.js';
 
-const routes = [
-  { path: 'closet', title: 'My Closet', stories: ['US-04'] },
-  { path: 'closet/add', title: 'Add Clothing', stories: ['US-01'] },
-  { path: 'closet/:id', title: 'Clothing Item Details', stories: ['US-04', 'US-23'] },
-  { path: 'closet/:id/edit', title: 'Edit Clothing', stories: ['US-07'] },
-  { path: 'closet/:id/matches', title: 'Find Matches', stories: ['US-17'] },
-  { path: 'outfits', title: 'Saved Outfits', stories: ['US-13'] },
-  { path: 'outfits/new', title: 'Outfit Builder', stories: ['US-09', 'US-11', 'US-13'] },
-  { path: 'outfits/:id', title: 'Outfit Details', stories: ['US-11', 'US-13'] },
-  { path: 'planner', title: 'Outfit Planner', stories: ['US-20'] },
-  { path: 'usage', title: 'Wardrobe Usage', stories: ['US-23', 'US-26'] },
-];
+const elements = {
+  home: <HomePage />,
+  closet: <Closet.MyClosetPage />,
+  'view-clothing': <Closet.ViewClothingPage />,
+  'add-clothing': <Closet.AddClothingPage />,
+  'clothing-details': <Closet.ClothingDetailsPage />,
+  'edit-clothing': <Closet.EditClothingPage />,
+  'find-matches': <Closet.FindMatchesPage />,
+  'filter-category': <Closet.FilterByCategoryPage />,
+  outfits: <Outfits.MyOutfitsPage />,
+  'create-outfit': <Outfits.CreateOutfitPage />,
+  'swap-clothing': <Outfits.SwapClothingPage />,
+  'save-outfit': <Outfits.SaveOutfitPage />,
+  'saved-outfits': <Outfits.SavedOutfitsPage />,
+  'remove-clothing': <Outfits.RemoveClothingPage />,
+  planner: <Planner.OutfitPlannerPage />,
+  'planned-outfits': <Planner.PlannedOutfitsPage />,
+  'plan-outfit': <Planner.PlanOutfitPage />,
+  'choose-date': <Planner.ChooseDatePage />,
+  usage: <Usage.WardrobeUsagePage />,
+  'record-usage': <Usage.RecordUsagePage />,
+  'usage-history': <Usage.UsageHistoryPage />,
+  'rarely-worn': <Usage.RarelyWornPage />,
+  'track-worn': <Usage.TrackWornPage />,
+};
 
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Home />} />
-        {routes.map((r) => (
-          <Route
-            key={r.path}
-            path={r.path}
-            element={<Placeholder title={r.title} stories={r.stories} />}
-          />
+        {Object.entries(elements).map(([id, element]) => (
+          <Route key={id} path={pageById[id].path} element={element} />
         ))}
-        <Route path="*" element={<Placeholder title="Page not found" stories={[]} />} />
+        <Route path="*" element={null} />
       </Route>
     </Routes>
   );
